@@ -24,6 +24,8 @@ UKF_APP_CFG 	:= $(UKF_APP_BUILD)/.cfg
 UKF_APP_INITRD 	:= $(UKF_APP_BUILD)/initrd.cpio
 UKF_APP_ROOTFS 	?= $(UKF_APP_DIR)/rootfs
 UKF_APP_ELF 	?= unikraft-$(TARGET_APP).elf
+UKF_APP_PAYLOAD ?= $(TARGET_APP)_default-$(UKF_ELF_ARCH)
+
 ifneq ($(strip $(UKF_APP_NEEDS_INITRD)),)
 uk-catalog-build: uk-catalog-initrd
 endif
@@ -39,8 +41,7 @@ uk-catalog-build: $(UKF_APP_CFG) libsddf_util.a $(UKF_APP_ENTRY)/main.c
 		$(UKF_APP_BUILD),	\
 		$(UKF_APP_LIBS),	\
 		$(UKF_APP_MAIN_VAR)=$(UKF_APP_ENTRY)/main.c)
-	cp $(UKF_APP_BUILD)/$(TARGET_APP)_default-$(UKF_ELF_ARCH) \
-		$(UKF_APP_BUILD)/$(TARGET_APP).elf
+	cp $(UKF_APP_BUILD)/$(UKF_APP_PAYLOAD) $(UKF_APP_BUILD)/$(TARGET_APP).elf
 
 
 uk-catalog-setup:
