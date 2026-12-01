@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <microkit.h>
 #include <uk/print.h>
 #include <uk/sched.h>
 #include <carrels/events.h>
@@ -253,12 +254,8 @@ static void process_requests(microkit_channel ch, void *arg)
 
 int uk_app_main(int argc, char **argv)
 {
-	int rc;
-
 	(void)argc;
 	(void)argv;
-
-	sddf_printf("RAMFS: starting on channel %u\n", fs_config.client.id);
 
 	if (!fs_config_check_magic(&fs_config)) {
         sddf_printf("RAMFS: invalid FS configuration\n");
@@ -272,21 +269,21 @@ int uk_app_main(int argc, char **argv)
 
 	init_file_table();
 
-	/* Init a handler for the FS events from clients */
-	rc = carrels_event_register(fs_config.client.id, process_requests, NULL);
-    if (rc) {
-        sddf_printf("RAMFS: event registration failed: %d\n", rc);
-        return 1;
-    }
+	/* This service main thread is the sole filesystem queue consumer. Drain
+	 * once before waiting because the client may have submitted its initial
+	 * command while Unikraft was still starting. */
+	process_requests(fs_config.client.id, NULL);
 
 	uk_pr_info("RAMFS: LionsOS server ready on channel %u\n", fs_config.client.id);
     /*
-     * Current Carrels event delivery wakes a dedicated handler thread.
-     * The main thread receives the Microkit notification, then yields so
-     * that the runnable handler can drain the LionsOS request queue.
+     * uk_carrels_microkit_wait() still dispatches serial and timer events.
+     * The filesystem channel deliberately has no registered event thread;
+     * this main loop drains its single-consumer queue directly.
      */
     for (;;) {
         uk_carrels_microkit_wait();
+		process_requests(fs_config.client.id, NULL);
         uk_sched_yield();
     }
 }
+
