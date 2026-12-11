@@ -10,7 +10,7 @@ endif
 
 DEMKI_APP ?= udp-echo
 DEMKI_MODE ?= server
-BUILD_DIR ?= build/$(DEMKI_APP)/$(DEMKI_MODE)
+BUILD_DIR ?= build/$(MICROKIT_BOARD)/$(DEMKI_APP)/$(DEMKI_MODE)
 
 override BUILD_DIR := $(abspath ${BUILD_DIR})
 override MICROKIT_SDK := $(abspath ${MICROKIT_SDK})

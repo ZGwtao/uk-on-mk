@@ -22,7 +22,7 @@ macro_rules! thread_local {
     };
     ($(#[$attr:meta])* $vis:vis static $name:ident: $ty:ty = $init:expr; ) => {
         $(#[$attr])*
-        #[thread_local]
+        #[cfg_attr(not(all(target_os = "none", target_arch = "x86_64")), thread_local)]
         $vis static $name: $crate::LocalKey<$ty> = unsafe { $crate::LocalKey::new(|| $init) };
     };
 }

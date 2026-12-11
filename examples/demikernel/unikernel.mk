@@ -22,9 +22,13 @@ MICROKIT_CONFIG ?= debug
 TOOLCHAIN ?= clang
 PYTHON ?= $(ROOT)/pyenv/bin/python
 
-SUPPORTED_BOARDS := qemu_virt_aarch64
+SUPPORTED_BOARDS := qemu_virt_aarch64 x86_64_generic
 
+ifeq ($(MICROKIT_BOARD),x86_64_generic)
+RUST_TARGET := x86_64-sel4-microkit-minimal
+else
 RUST_TARGET := aarch64-sel4-microkit-minimal
+endif
 RUST_TARGET_JSON := $(EXAMPLE_DIR)/support/targets/$(RUST_TARGET).json
 
 SDDF_CUSTOM_LIBC := 1
@@ -49,7 +53,7 @@ CFLAGS += \
 ${IMAGES}: libsddf_util_debug.a
 
 dummy_config_types.o: $(TOP)/dummy_config_types.c
-	$(CC) --target=aarch64-none-elf -g -c $< \
+	$(CC) --target=$(TARGET) -ffreestanding -nostdlibinc -g -c $< \
 		-I$(BOARD_DIR)/include \
 		-I$(SDDF)/include \
 		-I$(SDDF)/include/microkit \
@@ -57,11 +61,7 @@ dummy_config_types.o: $(TOP)/dummy_config_types.c
 		-o $@
 
 $(SYSTEM_FILE): $(METAPROGRAM) dummy_config_types.o $(IMAGES) $(DTB)
-ifneq ($(strip $(DTS)),)
-	PYTHONPATH=$(SDDF) $(PYTHON) -B $(METAPROGRAM) --sddf $(SDDF) --board $(MICROKIT_BOARD) --dtb $(DTB) --output . --sdf $(SYSTEM_FILE)
-else
-	$(error A device tree is required for qemu_virt_aarch64)
-endif
+	PYTHONPATH=$(SDDF) $(PYTHON) -B $(METAPROGRAM) --sddf $(SDDF) --board $(MICROKIT_BOARD) $(if $(DTS),--dtb $(DTB)) --output . --sdf $(SYSTEM_FILE)
 	$(OBJCOPY) --update-section .device_resources=eth_driver_device_resources.data eth_driver.elf
 	$(OBJCOPY) --update-section .net_driver_config=eth_driver_net_driver_config.data eth_driver.elf
 	$(OBJCOPY) --update-section .net_virt_rx_config=network_virt_rx_net_virt_rx_config.data network_virt_rx.elf
@@ -79,7 +79,7 @@ qemu: ${IMAGE_FILE}
 	$(QEMU) $(QEMU_ARCH_ARGS) $(QEMU_NET_ARGS) \
 		-nographic \
 		-netdev user,id=netdev0,hostfwd=udp::1235-10.0.2.15:1235 \
-		-global virtio-mmio.force-legacy=false \
+		$(if $(DTS),-global virtio-mmio.force-legacy=false) \
 		-d guest_errors -smp 4
 
 clean::

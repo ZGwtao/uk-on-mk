@@ -17,13 +17,18 @@ fn main() {
     println!("cargo:rerun-if-changed={}", sddf.join("include").display());
     let sdk = env::var("MICROKIT_SDK").expect("MICROKIT_SDK is required");
     let board = env::var("MICROKIT_BOARD").unwrap_or_else(|_| "qemu_virt_aarch64".into());
+    let target = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("x86_64") => "x86_64-none-elf",
+        Ok("aarch64") => "aarch64-none-elf",
+        other => panic!("unsupported target arch: {other:?}"),
+    };
     let config = env::var("MICROKIT_CONFIG").unwrap_or_else(|_| "debug".into());
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     let mut objects = Vec::new();
     for source in ["common", "net", "tx", "rx", "timer"] {
         let object = out.join(format!("sddf_{source}.o"));
         assert!(Command::new("clang")
-            .args(["--target=aarch64-none-elf", "-std=gnu11", "-O2", "-ffreestanding", "-c"])
+            .args([format!("--target={target}"), "-std=gnu11".into(), "-O2".into(), "-ffreestanding".into(), "-c".into()])
             .arg(manifest.join(format!("src/{source}.c")))
             .arg(format!("-I{sdk}/board/{board}/{config}/include"))
             .arg(format!("-I{}/include", sddf.display()))
@@ -32,6 +37,18 @@ fn main() {
             .arg("-o")
             .arg(&object)
             .status().unwrap().success());
+        objects.push(object);
+    }
+    if target == "x86_64-none-elf" {
+        let object = out.join("sddf_arch_timestamp_counter.o");
+        assert!(Command::new("clang")
+            .args([format!("--target={target}"), "-std=gnu11".into(), "-O2".into(), "-ffreestanding".into(), "-c".into()])
+            .arg(sddf.join("util/arch_timestamp_counter.c"))
+            .arg(format!("-I{sdk}/board/{board}/{config}/include"))
+            .arg(format!("-I{}/include", sddf.display()))
+            .arg(format!("-I{}/include/microkit", sddf.display()))
+            .arg(format!("-I{}/include/sddf/util/custom_libc", sddf.display()))
+            .arg("-o").arg(&object).status().unwrap().success());
         objects.push(object);
     }
     let archive = out.join("libsddf_rs.a");

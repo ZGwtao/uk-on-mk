@@ -5,7 +5,9 @@ import os
 import shutil
 from pathlib import Path
 
-from acacia import DeviceTreeBlob, ProtectionDomain, System
+from acacia import DeviceTreeBlob, Map, MemoryRegion, ProtectionDomain, System, x86_64
+from acacia.irq import IrqIoapic
+from acacia.x86 import IOPort
 from acacia_sddf import BOARDS, sDDFEthernet, sDDFTimer
 from acacia_sddf.net import sDDFMAC
 
@@ -42,6 +44,14 @@ def generate(sdf_file: str, output_dir: str):
         driver_prio=101, virt_tx_prio=100, virt_rx_prio=99,
     )
     ethernet.add_client(client, copier=copier, mac_addr=sDDFMAC([2, 0, 0, 0, 0, 0x15]))
+    if board.arch == x86_64:
+        rings = MemoryRegion(sdf, "hw_net_rings", 65536, paddr=0x7A000000, cached=False)
+        ethernet.driver.add_map(Map(rings, 0x70000000, "rw"))
+        regs = MemoryRegion(sdf, "virtio_net_regs", 0x4000, paddr=0xFE000000, cached=False)
+        ethernet.driver.add_map(Map(regs, 0x60000000, "rw"))
+        ethernet.driver.add_irq(IrqIoapic(ioapic_id=0, pin=11, vector=1, id=16))
+        ethernet.driver.add_ioport(IOPort(0xCF8, 4, 1))
+        ethernet.driver.add_ioport(IOPort(0xCFC, 4, 2))
 
     make_config_structs_with_c_types(sdf, output_dir)
 
@@ -63,6 +73,6 @@ if __name__ == "__main__":
     if board is None:
         parser.error(f"unknown board: {args.board}")
 
-    sdf = System(board.arch, board.paddr_top, DeviceTreeBlob(args.dtb))
+    sdf = System(board.arch, board.paddr_top, DeviceTreeBlob(args.dtb) if args.dtb else None)
 
     generate(args.sdf, args.output)
