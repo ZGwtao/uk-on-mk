@@ -1,0 +1,9 @@
+# Copyright 2026, UNSW
+# SPDX-License-Identifier: BSD-2-Clause
+$(eval $(call addlib,appukbootbench))
+CFLAGS-y += -std=gnu11 -mno-red-zone -mgeneral-regs-only
+APPUKBOOTBENCH_SRCS-y += $(APP_BASE)/main.c
+APPUKBOOTBENCH_CINCLUDES-y += -I$(UK_PLAT_COMMON_BASE)/include
+APPUKBOOTBENCH_CFLAGS-y += -isystem $(shell $(CC) -print-file-name=include)
+
+CFLAGS-y += -DBOOT_QEMU=$(if $(filter 1,$(BOOT_QEMU)),1,0)

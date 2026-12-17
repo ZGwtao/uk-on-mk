@@ -1,0 +1,7 @@
+kvm-bench
+*.o
+*.elf
+guest.bin
+qemu-test.log
+__pycache__/
+kvm-frequency

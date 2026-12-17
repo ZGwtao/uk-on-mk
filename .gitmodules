@@ -1,11 +1,11 @@
 [submodule "dep/catalog-core"]
 	path = dep/catalog-core
 	url = https://github.com/ZGwtao/catalog-core.git
-	branch = carrels-dev
+	branch = uk-on-mk
 [submodule "dep/unikraft"]
 	path = dep/unikraft
 	url = https://github.com/ZGwtao/unikraft.git
-	branch = uk-on-mk
+	branch = linuxu
 [submodule "dep/solo5"]
 	path = dep/solo5
 	url = https://github.com/ZGwtao/solo5.git
@@ -26,3 +26,11 @@
 	path = dep/coremark
 	url = https://github.com/ZGwtao/coremark.git
 	branch = main
+[submodule "dep/microkit"]
+	path = dep/microkit
+	url = https://github.com/ZGwtao/microkit.git
+	branch = preemption
+[submodule "dep/libvmm"]
+	path = dep/libvmm
+	url = https://github.com/ZGwtao/libvmm.git
+	branch = preemption-checkpoint

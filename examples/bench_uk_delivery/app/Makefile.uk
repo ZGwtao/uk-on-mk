@@ -1,0 +1,23 @@
+# Copyright 2026, UNSW
+# SPDX-License-Identifier: BSD-2-Clause
+$(eval $(call addlib,appukdelivery))
+APPDELIVERY_DIR := $(abspath $(APP_BASE)/..)
+CINCLUDES-y += -I$(APPDELIVERY_DIR)
+ifeq ($(CONFIG_ARCH_ARM_64),y)
+CFLAGS-y += -mcpu=cortex-a53 -mno-outline-atomics
+else
+CFLAGS-y += -mno-red-zone -mgeneral-regs-only
+endif
+APPUKDELIVERY_SRCS-y += $(APPDELIVERY_DIR)/app/main.c
+APPUKDELIVERY_CFLAGS-y += -isystem $(shell $(CC) -print-file-name=include)
+# This Unikraft revision uses C11's unspecified-argument constructor declarations.
+CFLAGS-y += -std=gnu11
+APPUKDELIVERY_CINCLUDES-y += -I$(UK_PLAT_COMMON_BASE)/include
+CFLAGS-y += -DUKDELIVERY_SELFTEST=$(if $(filter 1,$(BENCH_SELFTEST)),1,0)
+
+CFLAGS-y += -DFREQUENCY_PROBE=$(if $(filter 1,$(FREQUENCY_PROBE)),1,0)
+ifeq ($(FREQUENCY_PROBE),1)
+ifeq ($(CONFIG_PLAT_CARRELS),y)
+APPUKDELIVERY_SRCS-y += $(APPDELIVERY_DIR)/x86/frequency_pd.c
+endif
+endif

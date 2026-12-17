@@ -3,3 +3,6 @@ build
 dep/sddf/
 *.cache
 workdir
+# Local correctness logs and measurement campaigns.
+/plot/
+*.pyc
